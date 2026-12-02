@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Daily</title>
+<style>
+:root{
+  --bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--sep:rgba(84,84,88,.55);
+  --label:#fff;--sec:rgba(235,235,245,.6);--ter:rgba(235,235,245,.3);--quat:rgba(235,235,245,.16);
+  --red:#ff453a;--orange:#ff9f0a;
+  --top:env(safe-area-inset-top);--bot:env(safe-area-inset-bottom);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--label);height:100%;overscroll-behavior:none}
+body{font:17px/1.29 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;letter-spacing:-.41px;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter-spacing:inherit}
+input{font:inherit;color:var(--label);background:none;border:0;outline:0;letter-spacing:inherit;-webkit-user-select:text;user-select:text}
+input::placeholder{color:var(--ter)}
+.screen{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(var(--top) + 8px) 16px calc(var(--bot) + 150px)}
+.hidden{display:none!important}
+
+/* заголовки */
+.nav{display:flex;justify-content:flex-end;align-items:center;height:44px;gap:4px}
+.iconbtn{width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:var(--label)}
+.iconbtn:active{opacity:.5}
+.large{font-size:34px;font-weight:700;letter-spacing:.37px;line-height:41px;margin:0 4px}
+.subtitle{color:var(--sec);font-size:15px;margin:2px 4px 18px;letter-spacing:-.24px}
+.caption{font-size:13px;text-transform:uppercase;color:var(--sec);margin:22px 16px 7px;letter-spacing:-.08px;display:flex;justify-content:space-between}
+.caption button{color:var(--label);text-transform:none;font-size:15px}
+
+/* карточки */
+.card{background:var(--card);border-radius:22px;overflow:hidden}
+.card+.card{margin-top:14px}
+.pad{padding:18px}
+.row{display:flex;align-items:center;gap:14px;padding:0 16px;min-height:52px;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:56px;right:0;height:.5px;background:var(--sep)}
+.row .t{flex:1;padding:14px 0}
+.row:active{background:var(--card2)}
+.muted{color:var(--sec)}
+.small{font-size:13px;letter-spacing:-.08px}
+.foot{font-size:13px;color:var(--sec);margin:7px 16px 0}
+
+/* итог дня */
+.summary{display:flex;gap:20px;align-items:center}
+.summary svg{flex:none}
+.stats{flex:1;display:grid;gap:9px}
+.stat{display:flex;align-items:baseline;gap:8px}
+.stat i{width:8px;height:8px;border-radius:4px;flex:none;transform:translateY(-1px)}
+.stat b{font-weight:600;font-variant-numeric:tabular-nums;margin-left:auto}
+.stat span{color:var(--sec);font-size:15px}
+
+/* марафон */
+.mhead{display:flex;justify-content:space-between;align-items:baseline}
+.mhead h3{font-size:20px;font-weight:600;letter-spacing:.38px}
+.dots{display:grid;gap:7px;margin:16px 0 14px}
+.dot{aspect-ratio:1;border-radius:50%;background:var(--quat)}
+.dot.on{background:#fff}
+.dot.now{background:none;box-shadow:inset 0 0 0 1.5px #fff}
+.hint{font-size:15px;color:var(--sec);letter-spacing:-.24px}
+.hint b{color:var(--label);font-weight:600}
+.hint.warn b{color:var(--red)}
+
+/* цитата */
+.quote{font:italic 21px/1.32 "New York","Iowan Old Style",Georgia,serif;letter-spacing:0}
+.quote+.who{margin-top:12px;font-size:13px;color:var(--sec)}
+
+/* задачи */
+.check{width:26px;height:26px;border-radius:13px;box-shadow:inset 0 0 0 1.6px var(--ter);flex:none;display:grid;place-items:center;transition:.18s}
+.check.on{background:#fff;box-shadow:none}
+.check svg{opacity:0;transition:.18s}
+.check.on svg{opacity:1}
+.done .t{color:var(--ter);text-decoration:line-through;text-decoration-color:var(--ter)}
+.tag{font-size:12px;color:var(--orange);display:block;margin-top:2px;text-decoration:none}
+.del{width:24px;height:24px;border-radius:12px;background:var(--red);display:grid;place-items:center;flex:none}
+.del::after{content:"";width:11px;height:2px;background:#fff;border-radius:1px}
+.empty{padding:22px 16px;color:var(--sec);text-align:center}
+
+/* цели */
+.seg{display:flex;background:rgba(118,118,128,.24);border-radius:9px;padding:2px;margin:0 0 18px}
+.seg button{flex:1;height:30px;border-radius:7px;font-size:13px;font-weight:500}
+.seg button.on{background:#636366;box-shadow:0 3px 8px rgba(0,0,0,.12)}
+.goal{padding:16px;position:relative}
+.goal+.goal::before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--sep)}
+.goal:active{background:var(--card2)}
+.gtop{display:flex;align-items:baseline;gap:10px}
+.gtop .n{flex:1;font-weight:600}
+.gtop .p{font-variant-numeric:tabular-nums;font-weight:600}
+.behind{color:var(--red)!important}
+.gsub{display:flex;justify-content:space-between;font-size:13px;color:var(--sec);margin-top:3px}
+.bar{position:relative;height:6px;border-radius:3px;background:var(--quat);margin-top:12px}
+.bar .f{position:absolute;inset:0 auto 0 0;border-radius:3px;background:#fff;transition:width .4s}
+.bar .tick{position:absolute;top:-2px;width:1px;height:10px;background:var(--ter)}
+.bar .mk{position:absolute;top:-5px;width:2px;height:16px;border-radius:1px;background:var(--orange)}
+.child{font-size:12px;color:var(--sec);margin-top:2px}
+
+/* нижняя панель */
+.addbar{position:fixed;left:16px;right:16px;bottom:calc(var(--bot) + 64px);display:flex;justify-content:center;pointer-events:none}
+.addbtn{pointer-events:auto;height:46px;padding:0 22px;border-radius:23px;background:rgba(44,44,46,.72);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.18),0 8px 30px rgba(0,0,0,.5);display:flex;align-items:center;gap:8px;font-weight:600}
+.addbtn:active{transform:scale(.96)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;padding:6px 0 calc(var(--bot) + 2px);display:flex;background:rgba(18,18,18,.78);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border-top:.5px solid var(--sep)}
+.tabbar button{flex:1;display:grid;justify-items:center;gap:2px;font-size:10px;font-weight:500;color:#8e8e93;letter-spacing:.1px}
+.tabbar button.on{color:#fff}
+
+/* лист */
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;transition:opacity .3s;z-index:20}
+.backdrop.show{opacity:1}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:calc(100% - var(--top) - 12px);overflow-y:auto;background:#1c1c1e;border-radius:14px 14px 0 0;z-index:21;transform:translateY(100%);transition:transform .38s cubic-bezier(.2,.9,.25,1);padding:0 16px calc(var(--bot) + 24px)}
+.sheet.show{transform:none}
+.sheet .grab{width:36px;height:5px;border-radius:3px;background:#48484a;margin:6px auto 0}
+.shead{display:flex;align-items:center;height:56px}
+.shead h2{flex:1;text-align:center;font-size:17px;font-weight:600}
+.shead button{min-width:76px;color:#fff}
+.shead button.l{text-align:left;color:var(--sec)}
+.shead button.r{text-align:right;font-weight:600}
+.shead button:disabled{color:var(--ter)}
+.group{background:var(--card2);border-radius:12px;overflow:hidden;margin-top:8px}
+.group .row{min-height:48px}
+.group .row+.row::before{left:16px}
+.field{flex:1;padding:13px 0}
+.chips{display:flex;gap:8px;padding:12px 16px;flex-wrap:wrap}
+.chip{height:34px;padding:0 14px;border-radius:17px;background:rgba(118,118,128,.24);font-size:15px}
+.chip.on{background:#fff;color:#000;font-weight:600}
+.toggle{width:51px;height:31px;border-radius:16px;background:rgba(120,120,128,.32);position:relative;transition:.25s;flex:none}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:14px;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15);transition:.25s}
+.toggle.on{background:#fff}
+.toggle.on::after{left:22px;background:#000}
+.big{font-size:56px;font-weight:700;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;line-height:1}
+.danger{color:var(--red)}
+.wbtn{display:block;width:100%;height:54px;border-radius:16px;background:#fff;color:#000;font-weight:600}
+.wbtn:active{opacity:.8}
+.tbtn{display:block;width:100%;height:50px;font-weight:600}
+.tbtn:active{opacity:.5}
+
+/* стеклянное меню */
+.glasswrap{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);opacity:0;transition:opacity .25s;padding:calc(var(--top) + 90px) 22px 0}
+.glasswrap.show{opacity:1}
+.glass{max-width:360px;margin:0 auto;border-radius:30px;background:rgba(60,60,64,.42);-webkit-backdrop-filter:blur(40px) saturate(190%);backdrop-filter:blur(40px) saturate(190%);box-shadow:inset 0 .6px 0 rgba(255,255,255,.28),inset 0 0 0 .5px rgba(255,255,255,.1),0 20px 60px rgba(0,0,0,.45);transform:scale(.6);transform-origin:top center;transition:transform .42s cubic-bezier(.3,1.35,.5,1);overflow:hidden}
+.glasswrap.show .glass{transform:none}
+.ghead{display:flex;gap:12px;align-items:center;padding:18px 22px 8px}
+.grow{display:flex;gap:12px;align-items:center;padding:12px 22px;width:100%;text-align:left}
+.grow:active{background:rgba(255,255,255,.08)}
+.grow .ck{width:18px;flex:none;opacity:0}
+.grow.on .ck{opacity:1}
+.grow.on .tx{color:var(--sec)}
+.gdiv{height:.5px;background:rgba(255,255,255,.14);margin-top:6px}
+
+/* вердикт */
+.verdict{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column;padding:calc(var(--top) + 20px) 26px calc(var(--bot) + 16px);overflow-y:auto;animation:fade .35s}
+@keyframes fade{from{opacity:0}}
+.verdict .sp{flex:1;min-height:20px}
+.vcap{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--orange)}
+.vtitle{font-size:44px;font-weight:700;letter-spacing:-1.3px;line-height:1.05;margin-top:10px;white-space:pre-line}
+.vtitle.huge{font-size:64px;letter-spacing:-2px}
+.vtext{color:var(--sec);margin-top:18px}
+.ulist{margin-top:10px}
+.ulist div{display:flex;gap:12px;padding:9px 0;border-bottom:.5px solid var(--sep)}
+.ulist div::before{content:"✕";color:var(--red);font-weight:600}
+
+/* подсказка установки */
+.install{background:var(--card);border-radius:16px;padding:14px 16px;margin:0 0 14px;font-size:15px;letter-spacing:-.24px;display:flex;gap:12px;align-items:flex-start}
+.install b{font-weight:600}
+.install .x{margin-left:auto;color:var(--sec);padding:0 0 0 8px}
+</style>
+</head>
+<body>
+
+<main id="today" class="screen"></main>
+<main id="goals" class="screen hidden"></main>
+
+<div class="addbar"><button class="addbtn" id="addbtn"></button></div>
+
+<nav class="tabbar">
+  <button data-tab="today" class="on">
+    <svg width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="14" cy="14" r="4.5" fill="currentColor"/></svg>
+    Сегодня
+  </button>
+  <button data-tab="goals">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="14" cy="14" r="10"/><circle cx="14" cy="14" r="5"/><path d="M14 1v6M14 21v6M1 14h6M21 14h6"/></svg>
+    Цели
+  </button>
+</nav>
+
+<div id="layer"></div>
+
+<script>
+"use strict";
+/* ============ данные ============ */
+const KEY = "daily.v1";
+const QUOTES = [
+  ["Оставайтесь голодными. Оставайтесь безрассудными.","Стив Джобс","речь в Стэнфорде, 2005"],
+  ["Ваше время ограничено. Не тратьте его, живя чужой жизнью.","Стив Джобс","речь в Стэнфорде, 2005"],
+  ["Я ошибался снова и снова. Именно поэтому я добился успеха.","Майкл Джордан","реклама Nike «Failure», 1997"],
+  ["Я знал, что не пожалею о провале. Пожалеть я мог только о том, что не попробовал.","Джефф Безос","интервью Academy of Achievement, 2001"],
+  ["Заслуга принадлежит тому, кто действительно стоит на арене.","Теодор Рузвельт","речь «Гражданство в республике», 1910"],
+  ["Пока мы откладываем жизнь, она проходит.","Сенека","«Нравственные письма к Луцилию», письмо 1"],
+  ["Путь в тысячу ли начинается с первого шага.","Лао-цзы","«Дао дэ цзин», гл. 64"],
+  ["У кого есть «зачем» жить, тот выдержит почти любое «как».","Фридрих Ницше","«Сумерки идолов», 1888"],
+  ["Мы — то, что мы делаем постоянно. Совершенство — не поступок, а привычка.","Уилл Дюрант","«История философии», 1926"]
+].map(([text,author,source])=>({text,author,source}));
+const HARSH = ["Ты слабый.","Ты лузер.","Ты снова сдался.","Слова. Без дела."];
+
+const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36);
+const fresh = () => ({tasks:[],goals:[],marathon:{length:30,streak:0,bestStreak:0,chanceUsed:false,lastEvaluated:null,pendingDay:null,finished:false},customQuotes:[]});
+let data;
+function load(){ try{ data = JSON.parse(localStorage.getItem(KEY)) || fresh(); }catch(e){ data = fresh(); } data.marathon = Object.assign(fresh().marathon, data.marathon||{}); }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){} }
+
+/* ============ даты: день = "ГГГГ-ММ-ДД" по местному времени ============ */
+const pad2 = n => String(n).padStart(2,"0");
+const dk = d => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const parse = k => { const [y,m,d]=k.split("-").map(Number); return new Date(y,m-1,d); };
+const addDays = (k,n) => { const d=parse(k); d.setDate(d.getDate()+n); return dk(d); };
+const todayKey = () => dk(new Date());
+const fmtDay = (k,opt={weekday:"long",day:"numeric",month:"long"}) => parse(k).toLocaleDateString("ru-RU",opt);
+const MONTHS = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+
+function plural(n, one, few, many){ const a=n%10,b=n%100; return `${n} ${a===1&&b!==11?one:(a>=2&&a<=4&&!(b>=12&&b<=14)?few:many)}`; }
+const tasksText = n => plural(n,"задача","задачи","задач");
+const daysText = n => plural(n,"день","дня","дней");
+const pretty = x => Number(x).toLocaleString("ru-RU",{maximumFractionDigits:1});
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ============ задачи ============ */
+function tasksOn(k){
+  return data.tasks.filter(t=>t.day===k).sort((a,b)=> a.carriedOver!==b.carriedOver ? (a.carriedOver?-1:1) : a.createdAt-b.createdAt);
+}
+function addTask(title, day){ title=title.trim(); if(!title) return; data.tasks.push({id:uid(),title,day,isDone:false,carriedOver:false,createdAt:Date.now()}); save(); }
+function toggleTask(id){ const t=data.tasks.find(t=>t.id===id); if(t){ t.isDone=!t.isDone; save(); } }
+function deleteTask(id){ data.tasks=data.tasks.filter(t=>t.id!==id); save(); }
+
+/* ============ цели ============ */
+function interval(g){
+  const s=parse(g.start), e = g.period==="year" ? new Date(s.getFullYear()+1,0,1) : new Date(s.getFullYear(),s.getMonth()+1,1);
+  return [s,e];
+}
+const progress = g => g.target>0 ? Math.min(g.current/g.target,1) : 0;
+const isDone = g => g.target>0 && g.current>=g.target;
+function expected(g, now=new Date()){ const [s,e]=interval(g); return Math.min(Math.max((now-s)/(e-s),0),1); }
+const isBehind = g => !isDone(g) && progress(g)+0.05 < expected(g);
+const isCurrent = (g, now=new Date()) => { const [s,e]=interval(g); return now>=s && now<e; };
+const currentGoals = p => data.goals.filter(g=>g.period===p && isCurrent(g)).sort((a,b)=>a.createdAt-b.createdAt);
+function avgProgress(p){ const gs=currentGoals(p); return gs.length ? gs.reduce((s,g)=>s+progress(g),0)/gs.length : 0; }
+function periodStart(p, now=new Date()){ return dk(p==="year" ? new Date(now.getFullYear(),0,1) : new Date(now.getFullYear(),now.getMonth(),1)); }
+
+function ensureMonthlyGoals(now=new Date()){
+  const mStart = periodStart("month", now);
+  for(const g of data.goals.filter(g=>g.period==="year" && g.splitMonthly && isCurrent(g,now))){
+    if(data.goals.some(c=>c.parentID===g.id && c.start===mStart)) continue;
+    const monthsLeft = Math.max(12-now.getMonth(),1);
+    const target = Math.max(Math.ceil(Math.max(g.target-g.current,0)/monthsLeft),1);
+    data.goals.push({id:uid(),title:g.title,period:"month",start:mStart,target,current:0,unit:g.unit,parentID:g.id,splitMonthly:false,createdAt:Date.now()});
+  }
+}
+function addGoal(g){ data.goals.push(g); ensureMonthlyGoals(); save(); }
+function addProgress(id, amount){
+  const g=data.goals.find(g=>g.id===id); if(!g) return;
+  g.current=Math.max(0,g.current+amount);
+  const p=g.parentID && data.goals.find(x=>x.id===g.parentID); if(p) p.current=Math.max(0,p.current+amount);
+  save();
+}
+function deleteGoal(id){ data.goals=data.goals.filter(g=>g.id!==id && g.parentID!==id); save(); }
+
+/* ============ марафон ============ */
+function cleanUp(today){
+  const border=addDays(today,-60); data.tasks=data.tasks.filter(t=>!(t.isDone && t.day<border));
+  const yb=new Date(); yb.setFullYear(yb.getFullYear()-2); data.goals=data.goals.filter(g=>interval(g)[1]>=yb);
+}
+function evaluate(){
+  const today=todayKey(), m=data.marathon;
+  ensureMonthlyGoals(); cleanUp(today);
+  if(m.pendingDay){ save(); return; }
+  if(!m.lastEvaluated){ m.lastEvaluated=addDays(today,-1); save(); return; }
+  let day=addDays(m.lastEvaluated,1);
+  while(day<today){
+    const list=tasksOn(day);
+    if(list.length){
+      if(list.every(t=>t.isDone)){
+        m.streak++; m.bestStreak=Math.max(m.bestStreak,m.streak);
+        if(m.streak>=m.length) m.finished=true;
+      } else { m.pendingDay=day; save(); return; }
+    }
+    m.lastEvaluated=day; day=addDays(day,1);
+  }
+  save();
+}
+function resolve(verdict){
+  const m=data.marathon, day=m.pendingDay; if(!day) return null;
+  const today=todayKey(), undone=tasksOn(day).filter(t=>!t.isDone);
+  const lost=m.streak, dayNo=m.streak+1;
+  undone.forEach(t=>{ t.day=today; t.carriedOver=true; });
+  let outcome="weak";
+  if(verdict==="move" && !m.chanceUsed){ m.chanceUsed=true; outcome="move"; }
+  else { m.streak=0; m.chanceUsed=false; }
+  m.pendingDay=null; m.lastEvaluated=day; save(); evaluate();
+  return {outcome, undone:undone.map(t=>t.title), lost, day:dayNo, phrase:HARSH[Math.floor(Math.random()*HARSH.length)]};
+}
+const marathonDay = () => Math.min(data.marathon.streak+1, data.marathon.length);
+function quoteOfDay(){ const all=QUOTES.concat(data.customQuotes); const n=Math.floor(parse(todayKey()).getTime()/864e5 - parse(todayKey()).getTimezoneOffset()/1440); return all[((n%all.length)+all.length)%all.length]; }
+
+/* ============ рисование ============ */
+function ring(cx, r, w, p, color){
+  const c=2*Math.PI*r, off=c*(1-Math.max(0,Math.min(p,1)));
+  return `<circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="${color}" stroke-opacity=".16" stroke-width="${w}"/>
+  <circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 ${cx} ${cx})" style="transition:stroke-dashoffset .6s cubic-bezier(.3,.9,.3,1)"/>`;
+}
+function tripleRings(size, d, m, y){
+  const cx=size/2, w=size*0.085, g=w*1.28;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    ${ring(cx, cx-w/2, w, d, "#fff")}${ring(cx, cx-w/2-g, w, m, "rgba(255,255,255,.68)")}${ring(cx, cx-w/2-2*g, w, y, "rgba(255,255,255,.45)")}</svg>`;
+}
+function progressRing(size, done, total, w){
+  const cx=size/2, p = total ? done/total : 0;
+  const mid = total && done===total
+    ? `<path d="M${cx-size*.17} ${cx} l${size*.12} ${size*.12} l${size*.22} -${size*.24}" fill="none" stroke="#fff" stroke-width="${w*.8}" stroke-linecap="round" stroke-linejoin="round"/>` : "";
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${ring(cx, cx-w/2, w, p, "#fff")}${mid}</svg>`;
+}
+const CHECK = `<svg width="14" height="14" viewBox="0 0 14 14"><path d="M2.5 7.2l3 3 6-6.4" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const GEAR = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`;
+const PLUS = `<svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+
+/* ============ экран «Сегодня» ============ */
+let tab="today", editing=false, goalPeriod="year";
+const isStandalone = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+let installHidden = false;
+try{ installHidden = localStorage.getItem("daily.installHidden")==="1"; }catch(e){}
+
+function untilMidnight(){
+  const now=new Date(), mid=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  const min=Math.max(1,Math.round((mid-now)/6e4)); const h=Math.floor(min/60), mm=min%60;
+  return h ? `${h} ч ${mm} мин` : `${mm} мин`;
+}
+
+function renderToday(){
+  const k=todayKey(), list=tasksOn(k), done=list.filter(t=>t.isDone).length, m=data.marathon;
+  const dayP = list.length ? done/list.length : 0, mP=avgProgress("month"), yP=avgProgress("year");
+  const q=quoteOfDay();
+  const cols=Math.min(m.length,15);
+  let dots="";
+  for(let i=0;i<m.length;i++) dots+=`<div class="dot ${i<m.streak?"on":(i===m.streak?"now":"")}"></div>`;
+  let hint;
+  if(!list.length) hint=`Добавь задачи на сегодня. Пустой день не засчитывается.`;
+  else if(done===list.length) hint=`<b>День закрыт.</b> Завтра — день ${Math.min(m.streak+2,m.length)}.`;
+  else hint=`До полуночи <b>${untilMidnight()}</b>. Осталось ${tasksText(list.length-done)}. Не выполнишь — марафон сгорит.`;
+  const late = list.length && done<list.length && new Date().getHours()>=21;
+
+  // будущие дни
+  const future=[...new Set(data.tasks.filter(t=>t.day>k).map(t=>t.day))].sort().slice(0,7);
+  const upcoming = future.map(d=>`<div class="caption"><span>${d===addDays(k,1)?"Завтра":fmtDay(d,{weekday:"short",day:"numeric",month:"long"})}</span></div>
+    <div class="card">${tasksOn(d).map(taskRow).join("")}</div>`).join("");
+
+  const install = (!isStandalone() && !installHidden) ? `<div class="install"><div>Чтобы Daily было как приложение: <b>Поделиться</b> <svg width="14" height="16" viewBox="0 0 14 18" style="vertical-align:-2px"><path d="M7 1v11M3 5l4-4 4 4M2 9H1v8h12V9h-1" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> → <b>На экран «Домой»</b>.</div><button class="x" data-act="hideInstall">✕</button></div>` : "";
+
+  document.getElementById("today").innerHTML = `
+    <div class="nav"><button class="iconbtn" data-act="settings" aria-label="Настройки">${GEAR}</button></div>
+    <h1 class="large">Сегодня</h1>
+    <div class="subtitle">${fmtDay(k)}</div>
+    ${install}
+    <div class="card pad summary" data-act="menu">
+      ${tripleRings(104, dayP, mP, yP)}
+      <div class="stats">
+        <div class="stat"><i style="background:#fff"></i><span>День</span><b>${done} из ${list.length}</b></div>
+        <div class="stat"><i style="background:rgba(255,255,255,.68)"></i><span>Месяц</span><b>${Math.round(mP*100)}%</b></div>
+        <div class="stat"><i style="background:rgba(255,255,255,.45)"></i><span>Год</span><b>${Math.round(yP*100)}%</b></div>
+      </div>
+    </div>
+    <div class="card pad">
+      <div class="mhead"><h3>Марафон</h3><span class="muted">день ${marathonDay()} из ${m.length}</span></div>
+      <div class="dots" style="grid-template-columns:repeat(${cols},1fr)">${dots}</div>
+      <div class="hint ${late?"warn":""}">${hint}</div>
+      <div class="foot" style="margin:10px 0 0">${m.chanceUsed?"Последний шанс потрачен. Больше поблажек не будет.":"Последний шанс: есть."}</div>
+    </div>
+    <div class="card pad">
+      <div class="quote">«${esc(q.text)}»</div>
+      <div class="who">${esc(q.author)}${q.source?` · ${esc(q.source)}`:""}</div>
+    </div>
+    <div class="caption"><span>Задачи</span>${list.length?`<button data-act="edit">${editing?"Готово":"Изменить"}</button>`:""}</div>
+    <div class="card">${list.length ? list.map(taskRow).join("") : `<div class="empty">На сегодня пусто</div>`}</div>
+    ${upcoming}`;
+}
+function taskRow(t){
+  const left = editing ? `<button class="del" data-act="del" data-id="${t.id}" aria-label="Удалить"></button>`
+                       : `<div class="check ${t.isDone?"on":""}">${CHECK}</div>`;
+  return `<div class="row ${t.isDone?"done":""}" ${editing?"":`data-act="toggle" data-id="${t.id}"`}>${left}
+    <div class="t">${esc(t.title)}${t.carriedOver?`<span class="tag">перенесено</span>`:""}</div></div>`;
+}
+
+/* ============ экран «Цели» ============ */
+function renderGoals(){
+  const now=new Date(), p=goalPeriod;
+  const end = p==="year" ? new Date(now.getFullYear()+1,0,1) : new Date(now.getFullYear(),now.getMonth()+1,1);
+  const left=Math.ceil((end-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
+  const head = p==="year" ? `${now.getFullYear()}` : `${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+  const gs=currentGoals(p);
+  document.getElementById("goals").innerHTML = `
+    <div class="nav"></div>
+    <h1 class="large">Цели</h1>
+    <div class="subtitle">${head} · осталось ${daysText(left)}</div>
+    <div class="seg"><button data-act="period" data-p="year" class="${p==="year"?"on":""}">Год</button><button data-act="period" data-p="month" class="${p==="month"?"on":""}">Месяц</button></div>
+    <div class="card">${gs.length ? gs.map(goalRow).join("") : `<div class="empty">${p==="year"?"Целей на год нет":"Целей на месяц нет"}</div>`}</div>
+    <div class="foot">Оранжевая отметка — где ты должен быть по графику сегодня.</div>`;
+}
+function goalBar(g){
+  return `<div class="bar"><div class="f" style="width:${progress(g)*100}%"></div>
+    ${[25,50,75].map(x=>`<div class="tick" style="left:${x}%"></div>`).join("")}
+    <div class="mk" style="left:calc(${expected(g)*100}% - 1px)"></div></div>`;
+}
+function goalRow(g){
+  const b=isBehind(g), parent=g.parentID && data.goals.find(x=>x.id===g.parentID);
+  return `<div class="goal" data-act="goal" data-id="${g.id}">
+    <div class="gtop"><span class="n">${esc(g.title)}</span><span class="p ${b?"behind":""}">${Math.round(progress(g)*100)}%</span></div>
+    <div class="gsub"><span>${pretty(g.current)} из ${pretty(g.target)} ${esc(g.unit)}</span><span class="${b?"behind":""}">${isDone(g)?"выполнено":b?"отстаёшь":"по графику"}</span></div>
+    ${parent?`<div class="child">часть цели года</div>`:""}
+    ${goalBar(g)}</div>`;
+}
+
+/* ============ общий рендер ============ */
+function render(){
+  document.getElementById("today").classList.toggle("hidden", tab!=="today");
+  document.getElementById("goals").classList.toggle("hidden", tab!=="goals");
+  document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("on", b.dataset.tab===tab));
+  document.getElementById("addbtn").innerHTML = `${PLUS}${tab==="today"?"Новая задача":"Новая цель"}`;
+  tab==="today" ? renderToday() : renderGoals();
+  if(verdictResult || data.marathon.pendingDay || data.marathon.finished) showVerdict(); else hideVerdict();
+}
+
+/* ============ листы ============ */
+const layer=document.getElementById("layer");
+function openSheet(html, mount){
+  closeSheet(true);
+  const bd=document.createElement("div"); bd.className="backdrop"; bd.onclick=()=>closeSheet();
+  const sh=document.createElement("div"); sh.className="sheet"; sh.innerHTML=`<div class="grab"></div>`+html;
+  layer.append(bd, sh);
+  requestAnimationFrame(()=>{ bd.classList.add("show"); sh.classList.add("show"); });
+  mount && mount(sh);
+  return sh;
+}
+function closeSheet(instant){
+  layer.querySelectorAll(".backdrop,.sheet").forEach(el=>{
+    if(instant){ el.remove(); return; }
+    el.classList.remove("show"); setTimeout(()=>el.remove(), 380);
+  });
+}
+
+function addTaskSheet(){
+  let day=todayKey();
+  openSheet(`<div class="shead"><button class="l" data-x="cancel">Отмена</button><h2>Новая задача</h2><button class="r" data-x="ok" disabled>Добавить</button></div>
+    <div class="group"><div class="row"><input class="field" id="tt" placeholder="Что нужно сделать" enterkeyhint="done" maxlength="120"></div></div>
+    <div class="group"><div class="chips">
+      <button class="chip on" data-d="0">Сегодня</button><button class="chip" data-d="1">Завтра</button><button class="chip" data-d="2">Послезавтра</button>
+    </div></div>`, sh=>{
+    const inp=sh.querySelector("#tt"), ok=sh.querySelector("[data-x=ok]");
+    inp.oninput=()=>ok.disabled=!inp.value.trim();
+    const submit=()=>{ if(!inp.value.trim()) return; addTask(inp.value, day); closeSheet(); render(); };
+    inp.onkeydown=e=>{ if(e.key==="Enter") submit(); };
+    ok.onclick=submit; sh.querySelector("[data-x=cancel]").onclick=()=>closeSheet();
+    sh.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{ day=addDays(todayKey(),+b.dataset.d); sh.querySelectorAll("[data-d]").forEach(x=>x.classList.toggle("on",x===b)); });
+    setTimeout(()=>inp.focus(), 60);
+  });
+}
+
+function addGoalSheet(){
+  let period=goalPeriod, split=false;
+  openSheet(`<div class="shead"><button class="l" data-x="cancel">Отмена</button><h2>Новая цель</h2><button class="r" data-x="ok" disabled>Добавить</button></div>
+    <div class="seg" style="margin:4px 0 0"><button data-p="year">На год</button><button data-p="month">На месяц</button></div>
+    <div class="group"><div class="row"><input class="field" id="gt" placeholder="Название — например, Прочитать книги" maxlength="80"></div></div>
+    <div class="group">
+      <div class="row"><span class="muted" style="width:110px">Цель</span><input class="field" id="gn" inputmode="decimal" placeholder="24"></div>
+      <div class="row"><span class="muted" style="width:110px">Единицы</span><input class="field" id="gu" placeholder="книг" maxlength="20"></div>
+    </div>
+    <div class="group" id="splitg"><div class="row"><span class="t">Разбивать по месяцам</span><button class="toggle" id="gs" aria-label="Разбивать по месяцам"></button></div></div>
+    <div class="foot" id="splitf">Каждый месяц появится цель месяца: остаток, делённый на оставшиеся месяцы. Прогресс за месяц идёт и в цель года.</div>`, sh=>{
+    const t=sh.querySelector("#gt"), n=sh.querySelector("#gn"), u=sh.querySelector("#gu"), ok=sh.querySelector("[data-x=ok]");
+    const num=()=>parseFloat(n.value.replace(",",".").replace(/\s/g,""));
+    const upd=()=>{ ok.disabled=!(t.value.trim() && num()>0);
+      sh.querySelectorAll("[data-p]").forEach(b=>b.classList.toggle("on",b.dataset.p===period));
+      sh.querySelector("#splitg").classList.toggle("hidden",period!=="year"); sh.querySelector("#splitf").classList.toggle("hidden",period!=="year");
+      sh.querySelector("#gs").classList.toggle("on",split); };
+    [t,n].forEach(i=>i.oninput=upd);
+    sh.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{ period=b.dataset.p; upd(); });
+    sh.querySelector("#gs").onclick=()=>{ split=!split; upd(); };
+    sh.querySelector("[data-x=cancel]").onclick=()=>closeSheet();
+    ok.onclick=()=>{ addGoal({id:uid(),title:t.value.trim(),period,start:periodStart(period),target:num(),current:0,unit:u.value.trim(),parentID:null,splitMonthly:period==="year"&&split,createdAt:Date.now()});
+      goalPeriod=period; closeSheet(); render(); };
+    upd(); setTimeout(()=>t.focus(),60);
+  });
+}
+
+function goalSheet(id){
+  const draw=sh=>{
+    const g=data.goals.find(g=>g.id===id); if(!g){ closeSheet(); return; }
+    const b=isBehind(g);
+    sh.querySelector("#gbody").innerHTML=`
+      <div style="text-align:center;margin:8px 0 6px" class="muted small">${g.period==="year"?"Цель года":"Цель месяца"}</div>
+      <div style="text-align:center;font-size:22px;font-weight:600">${esc(g.title)}</div>
+      <div style="text-align:center;margin:22px 0 6px" class="big ${b?"behind":""}">${Math.round(progress(g)*100)}%</div>
+      <div style="text-align:center" class="muted">${pretty(g.current)} из ${pretty(g.target)} ${esc(g.unit)}</div>
+      <div style="padding:0 4px">${goalBar(g)}</div>
+      <div style="text-align:center;margin-top:12px" class="small ${b?"behind":"muted"}">По графику сейчас нужно ${Math.round(expected(g)*100)}% · ${pretty(Math.ceil(expected(g)*g.target))} ${esc(g.unit)}</div>`;
+  };
+  openSheet(`<div class="shead"><button class="l" data-x="cancel">Закрыть</button><h2></h2><button class="r danger" data-x="del" style="font-weight:400">Удалить</button></div>
+    <div id="gbody"></div>
+    <div class="group" style="margin-top:22px"><div class="row"><input class="field" id="ga" inputmode="decimal" placeholder="Сколько добавить"></div></div>
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <button class="wbtn" data-x="plus" style="flex:2">Добавить</button>
+      <button class="wbtn" data-x="minus" style="flex:1;background:var(--card2);color:#fff">Убрать</button>
+    </div>`, sh=>{
+    draw(sh);
+    const a=sh.querySelector("#ga"), val=()=>parseFloat(a.value.replace(",",".").replace(/\s/g,""))||1;
+    sh.querySelector("[data-x=plus]").onclick=()=>{ addProgress(id,val()); a.value=""; draw(sh); render(); };
+    sh.querySelector("[data-x=minus]").onclick=()=>{ addProgress(id,-val()); a.value=""; draw(sh); render(); };
+    sh.querySelector("[data-x=cancel]").onclick=()=>closeSheet();
+    sh.querySelector("[data-x=del]").onclick=()=>{ const g=data.goals.find(g=>g.id===id);
+      if(confirm(`Удалить цель «${g.title}»?${g.splitMonthly?" Цели месяцев тоже удалятся.":""}`)){ deleteGoal(id); closeSheet(); render(); } };
+  });
+}
+
+function settingsSheet(){
+  const draw=sh=>{
+    const m=data.marathon;
+    sh.querySelector("#sbody").innerHTML=`
+      <div class="caption" style="margin-left:16px"><span>Длина марафона</span></div>
+      <div class="group" style="margin-top:0"><div class="chips">${[7,30,75,100].map(n=>`<button class="chip ${m.length===n?"on":""}" data-len="${n}">${daysText(n)}</button>`).join("")}</div></div>
+      <div class="caption"><span>Статистика</span></div>
+      <div class="group" style="margin-top:0">
+        <div class="row"><span class="t">Текущая серия</span><span class="muted">${daysText(m.streak)}</span></div>
+        <div class="row"><span class="t">Лучшая серия</span><span class="muted">${daysText(m.bestStreak)}</span></div>
+        <div class="row"><span class="t">Последний шанс</span><span class="muted">${m.chanceUsed?"потрачен":"есть"}</span></div>
+      </div>
+      <div class="caption"><span>Свои цитаты</span></div>
+      <div class="group" style="margin-top:0">
+        ${data.customQuotes.map(q=>`<div class="row"><button class="del" data-qdel="${q.id}" aria-label="Удалить"></button><div class="t">«${esc(q.text)}»<div class="small muted">${esc(q.author)}</div></div></div>`).join("")}
+        <div class="row"><input class="field" id="qt" placeholder="Текст цитаты" maxlength="300"></div>
+        <div class="row"><input class="field" id="qa" placeholder="Автор" maxlength="60"></div>
+      </div>
+      <button class="tbtn" data-x="qadd">Добавить цитату</button>
+      <div class="foot">Встроены только цитаты с проверенным источником. Свои — например, Тинькова или Маска — добавляй сюда, они будут чередоваться со встроенными.</div>
+      <div class="caption"><span>Данные</span></div>
+      <div class="group" style="margin-top:0">
+        <button class="row" style="width:100%" data-x="export"><span class="t" style="text-align:left">Сохранить резервную копию</span></button>
+        <label class="row" style="width:100%"><span class="t">Восстановить из копии</span><input type="file" accept="application/json,.json" id="imp" class="hidden"></label>
+      </div>
+      <div class="foot">Задачи хранятся только на этом телефоне.</div>`;
+    sh.querySelectorAll("[data-len]").forEach(b=>b.onclick=()=>{ const n=+b.dataset.len; data.marathon.length=n; data.marathon.finished=data.marathon.streak>=n; save(); draw(sh); render(); });
+    sh.querySelectorAll("[data-qdel]").forEach(b=>b.onclick=()=>{ data.customQuotes=data.customQuotes.filter(q=>q.id!==b.dataset.qdel); save(); draw(sh); render(); });
+    sh.querySelector("[data-x=qadd]").onclick=()=>{ const t=sh.querySelector("#qt").value.trim(), a=sh.querySelector("#qa").value.trim();
+      if(!t||!a) return; data.customQuotes.push({id:uid(),text:t,author:a,source:""}); save(); draw(sh); render(); };
+    sh.querySelector("[data-x=export]").onclick=()=>{
+      const blob=new Blob([JSON.stringify(data)],{type:"application/json"}), file=new File([blob],`daily-${todayKey()}.json`,{type:"application/json"});
+      if(navigator.canShare && navigator.canShare({files:[file]})) navigator.share({files:[file]}).catch(()=>{});
+      else { const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=file.name; a.click(); }
+    };
+    sh.querySelector("#imp").onchange=e=>{ const f=e.target.files[0]; if(!f) return; f.text().then(txt=>{
+      try{ const d=JSON.parse(txt); if(!Array.isArray(d.tasks)) throw 0; if(confirm("Заменить текущие данные копией?")){ data=d; data.marathon=Object.assign(fresh().marathon,d.marathon||{}); save(); evaluate(); closeSheet(); render(); } }
+      catch(_){ alert("Это не резервная копия Daily."); } }); };
+  };
+  openSheet(`<div class="shead"><button class="l"></button><h2>Настройки</h2><button class="r" data-x="close">Готово</button></div><div id="sbody"></div>`, sh=>{
+    draw(sh); sh.querySelector("[data-x=close]").onclick=()=>closeSheet();
+  });
+}
+
+/* ============ стеклянное меню ============ */
+function openMenu(){
+  const wrap=document.createElement("div"); wrap.className="glasswrap";
+  let adding=false;
+  const draw=()=>{
+    const k=todayKey(), list=tasksOn(k), done=list.filter(t=>t.isDone).length;
+    const sub = !list.length ? "Задач нет" : done===list.length ? `Марафон · день ${marathonDay()} · закрыт` : `Марафон · день ${marathonDay()} · ${done} из ${list.length}`;
+    wrap.innerHTML=`<div class="glass">
+      <div class="ghead">${progressRing(30,done,list.length,3.5)}<div><div style="font-weight:600">Сегодня</div><div class="muted" style="font-size:15px">${sub}</div></div></div>
+      ${list.length?"":`<div class="muted" style="padding:12px 22px">На сегодня пусто</div>`}
+      ${list.map(t=>`<button class="grow ${t.isDone?"on":""}" data-id="${t.id}"><svg class="ck" width="18" height="18" viewBox="0 0 18 18"><path d="M3 9.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tx">${esc(t.title)}</span></button>`).join("")}
+      <div class="gdiv"></div>
+      ${adding?`<div class="grow"><input id="gin" placeholder="Новая задача" enterkeyhint="done" style="flex:1"></div>`:`<button class="grow" data-add="1"><span style="width:18px;display:grid;place-items:center">${PLUS}</span><span>Новая задача…</span></button>`}
+    </div>`;
+    wrap.querySelectorAll(".grow[data-id]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); toggleTask(b.dataset.id); draw(); render(); });
+    const ab=wrap.querySelector("[data-add]"); if(ab) ab.onclick=e=>{ e.stopPropagation(); adding=true; draw(); };
+    const gin=wrap.querySelector("#gin");
+    if(gin){ gin.onclick=e=>e.stopPropagation(); gin.focus(); gin.onkeydown=e=>{ if(e.key==="Enter" && gin.value.trim()){ addTask(gin.value,todayKey()); draw(); render(); } }; }
+    wrap.querySelector(".glass").onclick=e=>e.stopPropagation();
+  };
+  wrap.onclick=()=>{ wrap.classList.remove("show"); setTimeout(()=>wrap.remove(),250); };
+  draw(); layer.append(wrap); requestAnimationFrame(()=>wrap.classList.add("show"));
+}
+
+/* ============ вердикт ============ */
+let verdictResult=null;
+function showVerdict(){
+  let v=document.querySelector(".verdict");
+  if(!v){ v=document.createElement("div"); v.className="verdict"; document.body.append(v); }
+  const m=data.marathon, q=quoteOfDay();
+  const qblock=`<div class="card pad" style="margin-top:26px"><div class="quote" style="font-size:19px">«${esc(q.text)}»</div><div class="who">${esc(q.author)}</div></div>`;
+  if(verdictResult){
+    const r=verdictResult;
+    v.innerHTML = r.outcome==="move" ? `<div class="sp"></div>
+      <div class="vcap">Последний шанс использован</div>
+      <div class="vtitle" style="font-size:38px">Перенесено.\nБольше поблажек не будет.</div>
+      <div class="vtext">Невыполненное переехало на сегодня. Марафон продолжается — день ${marathonDay()} из ${m.length}.</div>
+      ${qblock}<div class="sp"></div><button class="wbtn" data-v="ok">Продолжить</button>`
+    : `<div class="sp"></div>
+      <div class="vcap" style="color:var(--red)">Марафон сорван · день ${r.day}</div>
+      <div class="vtitle huge">${esc(r.phrase)}</div>
+      <div class="vtext">${r.lost?`Серия ${daysText(r.lost)} сгорела.`:"Серия обнулена."} Ты не сделал:</div>
+      <div class="ulist">${r.undone.map(t=>`<div>${esc(t)}</div>`).join("")}</div>
+      <div class="vtext">Это переехало на сегодня. Марафон начинается с нуля.</div>
+      <div class="sp"></div><button class="wbtn" data-v="ok">Начать заново</button>`;
+    v.querySelector("[data-v=ok]").onclick=()=>{ verdictResult=null; render(); };
+  } else if(m.pendingDay){
+    const undone=tasksOn(m.pendingDay).filter(t=>!t.isDone);
+    v.innerHTML=`<div class="sp"></div>
+      <div class="vcap">Марафон · день ${marathonDay()} · ${fmtDay(m.pendingDay,{day:"numeric",month:"long"})}</div>
+      <div class="vtitle">День не закрыт.</div>
+      <div class="vtext">Ты не сделал:</div>
+      <div class="ulist">${undone.map(t=>`<div>${esc(t.title)}</div>`).join("")}</div>
+      <div class="vtext">${m.chanceUsed?"Последний шанс ты уже потратил.":"Можешь перенести на завтра. Последний раз. Или признай, что ты слабый."}</div>
+      <div class="sp"></div>
+      ${m.chanceUsed?"":`<button class="wbtn" data-v="move">Перенести на завтра — последний раз</button>`}
+      <button class="tbtn" data-v="weak" style="color:${m.chanceUsed?"#fff":"var(--red)"};margin-top:6px">${m.chanceUsed?"Посмотреть итог":"Я слабый"}</button>`;
+    v.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{ verdictResult=resolve(b.dataset.v); render(); });
+  } else if(m.finished){
+    v.innerHTML=`<div class="sp"></div>
+      <div class="vcap" style="color:#fff">Марафон пройден</div>
+      <div class="vtitle huge">${m.length} из ${m.length}.</div>
+      <div class="vtext">Ни одного сорванного дня до конца. Лучшая серия — ${daysText(m.bestStreak)}.</div>
+      ${qblock}<div class="sp"></div><button class="wbtn" data-v="again">Новый марафон</button>`;
+    v.querySelector("[data-v=again]").onclick=()=>{ m.finished=false; m.streak=0; m.chanceUsed=false; save(); render(); };
+  }
+}
+function hideVerdict(){ const v=document.querySelector(".verdict"); if(v) v.remove(); }
+
+/* ============ события ============ */
+document.addEventListener("click", e=>{
+  const tb=e.target.closest(".tabbar button"); if(tb){ tab=tb.dataset.tab; editing=false; render(); document.getElementById(tab).scrollTop=0; return; }
+  const el=e.target.closest("[data-act]"); if(!el || el.closest(".sheet,.glasswrap,.verdict")) return;
+  const id=el.dataset.id;
+  switch(el.dataset.act){
+    case "toggle": toggleTask(id); render(); break;
+    case "del": deleteTask(id); if(!tasksOn(todayKey()).length) editing=false; render(); break;
+    case "edit": editing=!editing; render(); break;
+    case "settings": settingsSheet(); break;
+    case "menu": openMenu(); break;
+    case "period": goalPeriod=el.dataset.p; render(); break;
+    case "goal": goalSheet(id); break;
+    case "hideInstall": installHidden=true; try{localStorage.setItem("daily.installHidden","1");}catch(_){} render(); break;
+  }
+});
+document.getElementById("addbtn").onclick=()=> tab==="today" ? addTaskSheet() : addGoalSheet();
+
+let lastDay=todayKey();
+function tick(){ const k=todayKey(); if(k!==lastDay){ lastDay=k; evaluate(); } render(); }
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ load(); tick(); } });
+setInterval(()=>{ if(!document.querySelector(".sheet,.glasswrap")) tick(); else if(todayKey()!==lastDay) tick(); }, 60000);
+
+load(); evaluate(); render();
+if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
